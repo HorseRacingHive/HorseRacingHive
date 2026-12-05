@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json?v=2">
 <style>:root{padding-top:env(safe-area-inset-top,0px)}[hidden]{display:none!important}img{max-width:100%}
 /* 🎫 IPATで買う(2026-11-28) */
-.ipat-bar { margin: 6px 0 8px; padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(245,168,0,.35); background: rgba(245,168,0,.06); box-sizing: border-box; max-width: 100%; overflow: hidden; }
+.ipat-bar { margin: 6px 0 8px; padding: 4px 10px; border-radius: 10px; border: 1px solid rgba(245,168,0,.35); background: rgba(245,168,0,.06); box-sizing: border-box; max-width: 100%; overflow: hidden; }
 .ipat-row { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; min-width: 0; }
 .ipat-h { font-weight: 800; font-size: 15px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .ipat-h small { font-weight: 500; font-size: 11.5px; color: var(--muted); }
@@ -15,10 +15,11 @@
 .ipat-chip { font: inherit; display: inline-flex; align-items: baseline; gap: 6px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.05); color: var(--ink); font-size: 14px; }
 .ipat-chip span { color: var(--muted); font-size: 12px; }
 .ipat-chip .ipat-no { color: #f5c542; font-weight: 800; font-size: 14px; }
-.ipat-open { display: inline-block; flex: 0 0 auto; padding: 6px 14px; border-radius: 99px; background: linear-gradient(90deg, #f5a800, #f59e0b); color: #1a1205; font-weight: 800; text-decoration: none; font-size: 14px; line-height: 1.2; white-space: nowrap; }
+.ipat-open { display: inline-block; flex: 0 0 auto; position: relative; padding: 5px 14px; border-radius: 99px; background: linear-gradient(90deg, #f5a800, #f59e0b); color: #1a1205; font-weight: 800; text-decoration: none; font-size: 14px; line-height: 1.2; white-space: nowrap; }
 .ipat-pc { flex: 0 0 auto; font-size: 12px; color: var(--muted); white-space: nowrap; }
 .ipat-own { flex: 1 1 auto; min-width: 0; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ipat-note { margin-top: 4px; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ipat-note { margin-top: 2px; font-size: 11px; line-height: 1.3; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ipat-open::after { content: ""; position: absolute; left: -4px; right: -4px; top: -5px; bottom: -6px; }   /* 見た目は低く・押せる範囲は36px以上(2026-12-05 本人) */
 </style>
 </head><body>
 <!-- ===== 着順掲示板ローディング ここから（<body> のすぐ下に貼る） ===== -->
@@ -3284,7 +3285,7 @@ function viewHome(d) {
     const pend = os.filter(x => x.fin == null).sort((a, b) => (postDate(a.post) || 0) - (postDate(b.post) || 0) || (Number(a.hno) - Number(b.hno)));
     h += `<div class="ipat-bar">
       <div class="ipat-row"><a class="ipat-open" href="https://www.ipat.jra.go.jp/sp/" target="_blank" rel="noopener">即PATを開く ›</a><a class="ipat-pc" href="https://www.ipat.jra.go.jp/" target="_blank" rel="noopener">PC版</a><small class="ipat-own">入力と金額はご自身で</small></div>
-      <div class="ipat-note">🏁 発走5分前の最終予想で買い/見送りが変わることあり</div></div>`;
+      <div class="ipat-note">🏁 買い・見送りは、発走5分前の最終予想で決まります</div></div>`;
   }
   if (os.length) {
     const g = S.snap.star_guide || {};
