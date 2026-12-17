@@ -1503,6 +1503,13 @@ nav.tabs.has-ovs { grid-template-columns: repeat(6, 1fr); } nav.tabs.has-ovs but
 .ovx-tabs .n1, .ovx-tabs .n2, .ovx-tabs.lv1 .n0, .ovx-tabs.lv2 .n0, .ovx-tabs.lv2 .n1 { display: none; }
 .ovx-tabs.lv1 .n1, .ovx-tabs.lv2 .n2 { display: inline; }
 section.card.ovx[hidden] { display: none !important; }
+/* 🌏 成績のカードの開け閉め(見出しを押す・2026-12-15 本人) */
+.ovx-recc .ovx-fh { margin: 0 0 6px; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 6px; }
+.ovx-recc .ovx-fh .ovx-chev { margin-left: 4px; align-self: center; font-size: .8em; opacity: .7; transition: transform .15s; }
+.ovx-recc.ovx-shut .ovx-fh { margin: 0; }
+.ovx-recc.ovx-shut .ovx-fh .ovx-chev { transform: rotate(-90deg); }
+.ovx-recc.ovx-shut .ovx-fb { display: none; }
+.ovx-recc .ovx-fh:focus-visible { outline: 2px solid var(--honey, #e8a317); outline-offset: 2px; border-radius: 6px; }
 .ovx-bh { font-weight: 900; font-size: calc(14px * var(--fz, 1)); margin: 10px 0 5px; } .ovx-bh:first-child { margin-top: 0; }   /* HIVEの結論: 見出し+2列の札 */
 .ovx-bh.win { color: var(--good); } .ovx-bh.place { color: var(--honey); }
 .ovx-list1 { display: grid; gap: 4px; }   /* HIVEの結論: 縦1列の細い並び(2026-11-20) */
@@ -3180,6 +3187,16 @@ const OV_HELP_ANN = `<ul>
 <li><b>🔔 締切直前</b> 発走約4分前(最終判断。変わらなくても毎回出ます。紙上の買いはこの判定)</li></ul>`;
 const OV_ADM = false;   // 管理用は払戻の記録で的中を数える(共有用は着順と買い目から)
 // 🌏 同じ日に海外レースが2本以上のとき、見出しの上に切り替えの段(2026-12-14 本人)。1本の日は出さない
+// 🌏 開け閉めの覚え(成績のカード・金額の欄・2026-12-15 本人)。この端末に覚える。覚えられない端末でも、開いているあいだは動く
+const OV_FOLD = {};
+function ovFoldGet(k, def) { if (k in OV_FOLD) return OV_FOLD[k]; let v = null; try { v = localStorage.getItem("hive_ovfold_" + k); } catch {} return v === "1" ? true : v === "0" ? false : def; }
+function ovFoldSet(k, v) { OV_FOLD[k] = v; try { localStorage.setItem("hive_ovfold_" + k, v ? "1" : "0"); } catch {} }
+document.addEventListener("click", e => {   // 成績のカードの見出しを押すと畳む・広げる
+  const h = e.target.closest && e.target.closest("[data-ovrec-fold]"); if (!h) return;
+  const sec = h.closest("section"), op = !ovFoldGet("rec", true); ovFoldSet("rec", op);
+  if (sec) sec.classList.toggle("ovx-shut", !op); h.setAttribute("aria-expanded", op);
+});
+document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("[data-ovrec-fold]")) { e.preventDefault(); e.target.click(); } });
 const OV_SEL = {};   // 日付 → 選んでいるレース(自動更新のあとも変えない)
 const ovNowOff = (() => { try { const q = new URLSearchParams(location.search).get("ovnow"); const t = q ? Date.parse(q + ":00+09:00") : NaN; return isNaN(t) ? 0 : t - Date.now(); } catch { return 0; } })();   // 試し用: ?ovnow=2026-12-13T17:40 で時刻だけずらして見る(本物のデータは変えない)
 const ovNow = () => Date.now() + ovNowOff;
@@ -3217,6 +3234,10 @@ function ovGroups(ov) {   // 日付ごとにまとめ、2本以上の日は発�
   }
   if (Object.keys(tabs).length) setTimeout(ovTabsFit, 0);
   return { out, hid, tabs };
+}
+function ovAllDone(L) {   // 並んでいるレースが全部「結果が出た」か(試し用の ?ovnow で発走前に戻した時刻なら、まだ終わっていない扱い)
+  const now = ovNow();
+  return L.length > 0 && L.every(r => r.res && (r.res.order || []).length && !(+jstAt(r.date, r.post) > now));
 }
 function ovTabsFit() {   // 入らなければ名前を短く。それでも入らなければ段だけ横にずらす(選んでいる札は見える所へ)
   document.querySelectorAll(".ovx-tabs").forEach(st => {
@@ -3262,8 +3283,9 @@ function viewOverseas(onDate, noBack) {   // 共有用(2026-11-20 作り直し):
   const big = (k, t, main) => t && t.pts ? `<div class="${main ? "main" : ""}"><div class="k">${k}</div><div class="v">${t.roi != null ? t.roi + "%" : "—"}</div><div class="s">${t.races}レース・${t.pts}点・的中${t.hits}</div></div>`
     : `<div class="${main ? "main" : ""}"><div class="k">${k}</div><div class="v" style="opacity:.5">—</div><div class="s">まだ記録がありません</div></div>`;
   const hk = ov.some(r => r.reg === "香港");
-  const rec = rc && rc.paper ? `<section class="card"><h2 style="margin:0 0 6px">🌏 海外の成績<span class="sub">回収率・紙上記録</span></h2><div class="ovx-rec">${big("🎯🥉 単勝＋複勝", rc.plan, true)}${big("🎯 単勝", rc.win)}${big("🥉 複勝", rc.place)}${big("📏 基準", rc.base)}${hk ? big("🇭🇰 香港の参考", rc.ref) : ""}</div>
-    <p class="note" style="margin-top:6px">お金は使わない紙上記録(1点100円で数えます)。HIVEのおすすめの成績とは別枠です。📏基準は、対象の地域の外国馬で日本の単勝5〜60倍の馬を全部買っていたらの成績です。${hk ? "🇭🇰香港の参考は、レース後の最終オッズで同じ判定をし直した成績です。" : ""}</p></section>` : "";
+  const recOp = ovFoldGet("rec", true);
+  const rec = rc && rc.paper ? `<section class="card ovx-recc${recOp ? "" : " ovx-shut"}"><h2 class="ovx-fh" data-ovrec-fold role="button" tabindex="0" aria-expanded="${recOp}">🌏 海外の成績<span class="sub">回収率・紙上記録</span><span class="ovx-chev" aria-hidden="true">▾</span></h2><div class="ovx-fb"><div class="ovx-rec">${big("🎯🥉 単勝＋複勝", rc.plan, true)}${big("🎯 単勝", rc.win)}${big("🥉 複勝", rc.place)}${big("📏 基準", rc.base)}${hk ? big("🇭🇰 香港の参考", rc.ref) : ""}</div>
+    <p class="note" style="margin-top:6px">お金は使わない紙上記録(1点100円で数えます)。HIVEのおすすめの成績とは別枠です。📏基準は、対象の地域の外国馬で日本の単勝5〜60倍の馬を全部買っていたらの成績です。${hk ? "🇭🇰香港の参考は、レース後の最終オッズで同じ判定をし直した成績です。" : ""}</p></div></section>` : "";
   const help = `<section class="card"><details class="ovx-fold"><summary>ℹ️ 見方${helpUp ? "" : "・お知らせの種類"}</summary><div class="ovx-help">
     <b>見方</b><ul><li><b>HIVEの結論</b>の馬番が、紙上で買う馬です(参考程度に・各1点)。</li>
     <li>${ovC("win", "🎯 単勝")}${ovC("place", "🥉 複勝")} 買いの札。単勝と複勝の両方なら札が2つ付きます。</li>
@@ -3272,7 +3294,7 @@ function viewOverseas(onDate, noBack) {   // 共有用(2026-11-20 作り直し):
     <li><b>勝率</b>は現地の市場の見立て。<b>旨蜜度</b>のバーは、日本のオッズがその見立てよりどれだけ割に合うか(右へ伸びるほど割に合う)。</li>
     <li>判定は発走の30分前・10分前・4分前に出し直します。日本のオッズは締切直前まで動くので、最後はご自身で確認を。</li></ul>
     ${helpUp ? "" : `<b>お知らせの種類</b>${OV_HELP_ANN}`}<p class="note">Discordの「🌏AI海外予想」にも同じお知らせが届きます。海外競馬はHIVEのおすすめレースには含まれません(成績も別枠)。</p></div></details></section>`;
-  return (noBack ? "" : ovBackBtn()) + races + rec + help;
+  return (noBack ? "" : ovBackBtn()) + (ovAllDone(OG.out) ? rec + races : races + rec) + help;   // その日のレースが全部終わったら成績を一番上へ(2026-12-15 本人)
 }
 function render() {
   wmUpdate();
