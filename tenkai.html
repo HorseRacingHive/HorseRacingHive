@@ -157,6 +157,7 @@ table.ac td.nm{text-align:left;white-space:nowrap;overflow:hidden;text-overflow:
 
 <section class="card">
 <select id="pick" aria-label="レースを選ぶ"></select>
+<button id="go3d" style="margin:8px 0;width:100%">🎥 このレースを3Dで見る</button>
 <div class="race"><b id="rname"></b><span id="rinfo"></span></div>
 <h1 id="h1"></h1>
 <p class="form" id="form"></p>
@@ -466,7 +467,7 @@ function renderTabs(){const sc=rc.scen[tab];
  {const w=race.w,pt={keep:'逃げ切る',go:'好位から抜け出す',in:'内を突いて差し切る',out:'外から差し切る'}[w.ev]||'押し切る';
  $('h1').innerHTML=`<span class="eb">${tab==='ai'?'本線シナリオ':esc(PN[tab])+'なら'}<em>AIが100回走らせた結果</em></span><span class="hn">${w.n}番${esc(w.name)}が</span><span class="pt">${pt}</span>`}
  $('note').textContent=tab==='ai'?'100回走らせて、いちばん多く勝った馬の展開です。勝った馬をここで切り替えられます。':`100回のうち${sc.n}回が${PN[tab]}でした。その中でいちばん多く勝った馬の展開です。`;
- $('chips').innerHTML=sc.wins.map(([n,c])=>{const h=rc.horses.find(x=>x.n===n);return`<button class="chip${h.rec?' rc':''}" data-n="${n}" aria-pressed="${n===win}"><span class="tp">${no(h)}${mkb(h)}<span class="pc">${Math.round(c/(tab==='ai'?100:sc.n)*100)}<small>%</small></span></span><span class="nm">${esc(h.name)}</span></button>`}).join('')}
+ $('chips').innerHTML=sc.wins.map(([n,c])=>{const h=rc.horses.find(x=>x.n===n);return`<button class="chip${h.rec?' rc':''}" data-n="${n}" aria-pressed="${n===win}"><span class="tp">${no(h)}${mkb(h)}<span class="pc">${Math.round(c/(tab==='ai'?100:sc.n)*100)||'1'}<small>%${c?'':'未満'}</small></span></span><span class="nm">${esc(h.name)}</span></button>`}).join('')}
 function load(autoplay){LP={};LT={t:-9,m:null};pk='';build();renderTabs();shown=null;T=0;cam=null;draw();if(autoplay&&!RM)setPlay(true);else setPlay(false)}
 function showRace(r){fol=0;rc=r;tab='ai';win=rc.scen.ai.wins[0][0];renderRace();renderAns();load(false);$('chips').scrollLeft=0}
 // 分割式(DATA.split): 一覧だけ持ち、選んだレースの分をそのとき読む。一度読んだものは覚えておく。埋め込み式ではすぐ出す
@@ -479,6 +480,8 @@ async function pickRace(i){cur=i;const e=DATA.races[i];if(!e)return;
  catch(_){if(cur===i)ldg(true,true);return}
  if(cur===i){ldg(false);showRace(GOT[e.race_id])}}
 $('ldr').addEventListener('click',()=>pickRace(cur));
+$('go3d').onclick=()=>{const r=DATA.races[cur];if(!r)return;setPlay(false);if(parent!==window&&parent.HV_TK){if(r.x)location.replace('tenkai3d.html#r-'+r.race_id);return}};
+if(parent!==window&&parent.HV_TK){const f=()=>{$('go3d').hidden=!DATA.races[cur]?.x;$('go3d').style.display=$('go3d').hidden?'none':''};$('pick').addEventListener('change',()=>setTimeout(f,0));setTimeout(f,0)}   // 共有ページ: 3Dのデータがあるレースだけボタンを出す
 addEventListener('pageshow',e=>{if(e.persisted&&!race&&cur>=0)pickRace(cur)});
 $('pick').innerHTML=DATA.races.map((r,i)=>`<option value="${i}">${esc(r.name)} ${esc(r.title||'')}${r.grade&&GR[r.grade]?'（'+GR[r.grade]+'）':''}</option>`).join('');
 $('pick').style.display=DATA.races.length>1?'':'none';
