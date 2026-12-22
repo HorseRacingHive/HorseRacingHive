@@ -619,6 +619,7 @@ h2.c-ann .sub { font-size: calc(10px * var(--fz, 1)); opacity: .8; }   /* 直前
 .race-ann-fold > summary { display: block; list-style: none; cursor: pointer; } .race-ann-fold > summary::-webkit-details-marker { display: none; }   /* 終わったレースの直前のお知らせ(たたむ・2026-10-31) */
 .race-ann-fold .rf-open { display: none; } .race-ann-fold[open] .rf-open { display: inline; } .race-ann-fold[open] .rf-closed { display: none; }
 .race-ann-fold[open] .at-tx { display: none; } .race-ann-fold .rf-list { border-top: 1px solid var(--line); }
+.bias-note + .horses { padding-top: 0; } .bias-note + .horses > .horse-sort:first-child { margin-top: 2px; }   /* 馬場の偏りと並べ替えの間も詰める(管理用と同じ・2026-12-22 本人) */
 .race-ann + .horses, .race-ann-empty + .horses { padding-top: 0; } .race-ann + .horses > .horse-sort:first-child, .race-ann-empty + .horses > .horse-sort:first-child { margin-top: 2px; }   /* お知らせと並べ替えの間を詰める(11/14) */
 .race-ann-fold .at-head { flex-wrap: wrap; row-gap: 2px; } .race-ann-fold .at-meta { white-space: nowrap; }   /* 「全4件 ▼」が右で切れないように */
 .horse.focus { border-color: var(--honey); box-shadow: 0 0 0 3px rgba(247,201,72,.35), inset 4px 0 0 var(--honey); animation: focusGlow 1.1s ease-out 3; }
@@ -2245,7 +2246,7 @@ function biasNote(b) {
   const on = b.label === "内有利" || b.label === "外有利";
   const col = !on ? "#8a7a52" : b.strength === "強め" ? "#ff9f1a" : "#f7c948";   // 黒×蜜色に合わせた色(2026-10-29)
   const bg = !on ? "rgba(255,255,255,.04)" : b.strength === "強め" ? "linear-gradient(90deg,rgba(255,159,26,.18),rgba(255,159,26,.03))" : "linear-gradient(90deg,rgba(247,201,72,.15),rgba(247,201,72,.03))";
-  return `<div class="note" style="background:${bg};border-left:3px solid ${col};padding:5px 10px;border-radius:6px;margin:6px 0">
+  return `<div class="note bias-note" style="background:${bg};border-left:3px solid ${col};padding:5px 10px;border-radius:6px;margin:6px 0">
 <b style="color:${on ? "var(--accent)" : col}">🧭 馬場の偏り(参考): ${esc(b.label)}${b.strength ? "・" + esc(b.strength) : ""}</b><small style="color:var(--muted);display:block">${esc(b.why || "")}${on ? " ※参考程度に。" : ""}</small></div>`;   // 黄色い見出しのあとで改行(2026-11-22 本人)
 }
 function raceAnnounce(list, raceId, upcoming) {
