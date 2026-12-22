@@ -2643,7 +2643,7 @@ async function refresh(byUser) {
   refreshing = false;
 }
 function lock(msg) {
-  S.pw = null; S.snap = null; store.del("hivep_pw"); wmUpdate();
+  S.pw = null; S.snap = null; store.del("hivep_pw"); wmUpdate(); tkHide();
   $("#app").hidden = true; $("#lock").hidden = false; $("#lockErr").textContent = msg || ""; $("#pw").value = "";
 }
 
@@ -4276,6 +4276,27 @@ function publicDetailNav(id) {
   // 上の「前のレース/次のレース」の段はなくして、下の ‹ › だけに(開いた時から出す)(2026-10-28)
   return `<div class="detail-float show" aria-label="前後のレース"><button data-detail-step="-1" ${index === 0 ? "disabled" : ""}>‹ 前</button><span>${index + 1} / ${S.detailNav.length}</span><button data-detail-step="1" ${index === S.detailNav.length - 1 ? "disabled" : ""}>次 ›</button></div>`;
 }
+// 🏇展開アニメ(2026-12-22 本人)。共有データ(S.snap.tenkai)にこのレースがあるときだけボタンを出す。画面は tenkai.html を上に重ねて、解いたデータを渡す
+function tkFind(date, id) {
+  const t = ((S.snap && S.snap.tenkai) || {})[date]; if (!t) return null;
+  const rid = String(id).slice(0, 4) + t.day.slice(4) + String(id).slice(4);   // 画面の id(年+場回日R)→ 展開の id(年+月日+場回日R)
+  return (t.races || []).some(x => x.race_id === rid) ? { t, rid } : null;
+}
+function tenkaiBtn(date, id) {
+  return tkFind(date, id) ? `<div class="wrap"><button data-tenkai="${esc(id)}" style="margin:6px 0 2px;padding:6px 14px;min-height:40px;border-radius:999px;border:1px solid #b8860b;background:#3a2a0a;color:#ffcc33;font-weight:700">🏇 展開アニメ</button></div>` : "";
+}
+function tkOpen(id) {
+  const f = tkFind(S.date, id); if (!f || document.getElementById("tkBox")) return;
+  window.HV_TK = f.t;
+  const b = document.createElement("div"); b.id = "tkBox";
+  b.style.cssText = "position:fixed;inset:0;z-index:60;background:#1c1305;padding-top:env(safe-area-inset-top,0px)";
+  const fr = document.createElement("iframe"); fr.title = "展開アニメ"; fr.style.cssText = "display:block;width:100%;height:100%;border:0"; fr.src = "tenkai.html#" + f.rid;
+  b.appendChild(fr); document.body.appendChild(b);
+  try { history.pushState({ sheet: 1, tk: 1 }, ""); } catch {}
+}
+function tkHide() { const b = document.getElementById("tkBox"); if (!b) return false; b.remove(); window.HV_TK = null; return true; }
+window.tkClose = () => { try { history.back(); } catch { tkHide(); } };   // 「← 予想に戻る」(戻る操作と同じ道を通す)
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-tenkai]"); if (b) { e.preventDefault(); tkOpen(b.dataset.tenkai); } });
 function openRace(id, group = "race", isStep = false, focusNo = null) {
   const d = curDay(); let r, venue;
   for (const v of d.venues) { const x = v.races.find(rr => rr.id === id); if (x) { r = x; venue = v.venue; } }
@@ -4303,7 +4324,7 @@ function openRace(id, group = "race", isStep = false, focusNo = null) {
   const maxP = Math.max(...r.horses.map(x => x.p || 0), 0.01);
   let h = `<div class="sheet-head"><div class="wrap"><button class="back" id="back" aria-label="閉じる" title="閉じる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     <div class="sheet-title"><b>${esc(venue)}${r.no}R ${r.title ? esc(r.title) : esc(r.name)}${r.title && r.grade ? `<span class="rt-gr g-${esc(r.grade.replace(/[^A-Z0-9]/g, ""))}">${esc(r.grade)}</span>` : ""}</b><small>${esc(r.post)}発走 ・ ${esc(r.course)} ・ ${r.field ?? ""}頭${r.going ? " ・ " + esc(r.going) : ""}</small></div></div></div>
-    ${publicDetailNav(id)}
+    ${publicDetailNav(id)}${tenkaiBtn(d.date, id)}
     <div class="wrap">${r.done ? payBlock(r) : ""}${raceAnnounce(d.announce, id, !r.done && d.date === todayStr())}${biasNote(r.bias)}<div class="horses">${r.locked ? `<div class="note">🕘 このレースの★・おすすめは${esc(r.open_at || "")}から公開します ${openTag(d.date, r.open_at)}</div>` : ""}${r.ai ? "" : `<div class="note">※オッズ発表前は能力だけのAI勝率。★・期待値は当日に出ます</div>`}`;   // オッズ・払戻の注意書きはページ下のフッターへ移した(2026-10-31)
   h += `<div class="horse-sort hmsbar${HMS.multi(ds) ? " hm" : ""}" aria-label="並べ替え(押した順に①②③。向きは下の札の⇅で変えます)">${sortKeys.map(([sortKey, label]) => {
     const active = key === sortKey;
@@ -4415,7 +4436,7 @@ document.addEventListener("click", e => {
   openRace(c.dataset.kdRace, c.dataset.kdDone === "1" ? "results" : "race", false, null);
 });
 function closeSheet() { const sh = $("#sheet"); S.focusNav = null; S.floatPinned = false; sh.classList.remove("head-hidden"); if (sh.hidden) return; sh.hidden = true; sh.innerHTML = ""; document.body.style.overflow = ""; }
-window.addEventListener("popstate", closeSheet);
+window.addEventListener("popstate", () => { if (!tkHide()) closeSheet(); });   // 展開アニメを開いているときは、それだけ閉じてレース画面に戻る
 // 出馬表: 下へスクロール中は上の見出しを隠す / 上へ戻す・一番上に近づくとまた出す
 let sheetHeadY = 0, sheetHeadIgnoreUntil = 0;
 function updateSheetHead(ev) {
