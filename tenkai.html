@@ -364,11 +364,12 @@ function draw(){if(!race||!W)return;
 let shown=null,pk='',fol=0;
 const fmt=t=>{const m=Math.floor(t/60),x=t-m*60;return(m?m+':'+(x<10?'0':''):'')+x.toFixed(1)+(m?'':'秒')};
 const lens=x=>{const l=x/2.4;return l<.3?'ハナ差':l<10?(Math.round(l*2)/2).toString().replace('.5','½')+'馬身':Math.round(l)+'馬身'};
-function posStrip(s){const tot=s[0].d-s[s.length-1].d;$('gap').textContent='先頭〜最後方 '+lens(tot);
+function posStrip(s){const tot=s[0].d-s[s.length-1].d;
+ const by=Object.fromEntries(s.map(o=>[o.h.n,o])),gl=race.order.filter(h=>h.fin<=T),ng=gl.length;s=[...gl.map(h=>by[h.n]),...s.filter(o=>o.h.fin>T)];   /* 入線した馬は着順で止める(ゴール後の追い抜きで並びを変えない) */$('gap').textContent='先頭〜最後方 '+lens(tot);
  let html='';s.forEach((o,i)=>{const g=i?Math.max(1,Math.min(22,(s[i-1].d-o.d)/2.4*5)):0;const f=o.h.f;
-  html+=`<span class="pi${o.h.n===fol?' f':''}${o.h===race.w?' w':''}${o.h.rec?' r':''}" data-n="${o.h.n}" style="margin-left:${g}px"><i>${i+1}</i><span class="no" style="background:${FR[f]};color:${FT[f]}">${o.h.n}</span>${o.h.mk?`<span class="mkb" style="background:${MKC[o.h.mk]||'#fff'}">${esc(o.h.mk)}</span>`:''}${o.h.rec?'<span class="recs">推奨</span>':''}</span>`});
+  html+=`<span class="pi${o.h.n===fol?' f':''}${o.h===race.w?' w':''}${o.h.rec?' r':''}" data-n="${o.h.n}" style="margin-left:${g}px"><i>${i+1}${i<ng?'着':''}</i><span class="no" style="background:${FR[f]};color:${FT[f]}">${o.h.n}</span>${o.h.mk?`<span class="mkb" style="background:${MKC[o.h.mk]||'#fff'}">${esc(o.h.mk)}</span>`:''}${o.h.rec?'<span class="recs">推奨</span>':''}</span>`});
  if(html!==pk){pk=html;$('pos').innerHTML=html}
- if(fol){const i=s.findIndex(o=>o.h.n===fol),o=s[i];$('fol').textContent=`注目 ${nm(o.h)}：${i+1}番手`+(i?`（先頭から${lens(s[0].d-o.d)}）`:'（先頭）')}
+ if(fol){const i=s.findIndex(o=>o.h.n===fol),o=s[i];$('fol').textContent=`注目 ${nm(o.h)}：${i+1}`+(i<ng?`着${i?`（${o.h.fin-gl[0].fin<.05?'1着とタイム差なし':`1着と${(o.h.fin-gl[0].fin).toFixed(1)}秒差`}）`:''}`:i?`番手（先頭から${lens(s[0].d-o.d)}）`:'番手（先頭）')}
  else $('fol').textContent='馬番をタップすると、その馬を追いかけて表示します'}
 const pcv=$('pc'),pcx=pcv.getContext('2d');let PR=null;
 function prBuild(){const end=race.order[0].fin,N=80,ts=[];for(let i=0;i<=N;i++)ts.push(end*(.04+.96*i/N));
