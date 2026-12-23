@@ -43,12 +43,12 @@ main{max-width:1100px;margin:0 auto;padding:12px 14px 34px}.go{display:flex;gap:
 <div class="go"><button id="play">▶ スタート</button><input type="range" id="seek" min="0" max="1000" value="0" aria-label="レースの時間"><button id="str">直線から</button></div>
 <div class="sc" id="cams" role="group" aria-label="カメラ"></div>
 <div class="sc" id="pos" role="group" aria-label="隊列。左が先頭"></div><p id="fol"></p>
-<div class="sc" id="srcs" role="group" aria-label="予想と結果の切り替え"></div><h3 id="h3w">勝つ馬を変えて見る</h3><div class="sc" id="paces" role="group" aria-label="ペース"></div><div id="wins"></div>
+<div class="sc" id="srcs" role="group" aria-label="予想と結果の切り替え"></div><p class="au" id="srcn">「実際の結果（再現）」は、終わったレースの公式の着順・タイム・通過順から3Dで組み直したものです。本物の映像ではありません。</p><h3 id="h3w">勝つ馬を変えて見る</h3><div class="sc" id="paces" role="group" aria-label="ペース"></div><div id="wins"></div>
 <h3>天候と馬場</h3><p class="au" id="auto"></p>
 <div class="rw"><b>天候</b><div class="sc" id="wx" role="group" aria-label="天候"></div></div><div class="rw"><b>馬場</b><div class="sc" id="go" role="group" aria-label="馬場状態"></div></div><div class="rw"><b>毛艶</b><div class="sc" id="gl" role="group" aria-label="毛艶"></div></div>
 <h3>音と再生</h3>
 <div class="op"><div>実況の声<span id="vo"></span></div><div>効果音<span id="sx"></span></div><div>長さ<span id="len"></span></div><div>速さ<span id="spd"></span></div><div>馬番の札<span id="tg"></span></div></div>
-<p class="ft">隊列・ペース・着順は展開アニメと同じ予想データです。勝負服の柄と色は登録の服色（文字）から描き起こしたもので、実物と細部は違います。体の大きさは馬体重から、ブリンカーは着ける馬だけに付けています（色は仮）。顔や脚の白い模様は仮のものです。コースと景色は実物を簡単にした形です。天候・馬場・毛色・馬体重は見た目だけで、着順の計算には入っていません。「実際の結果」は通過順・走破時計・上がりから組み直したもので、横の位置は推定です。<br>足音・歓声は freesound の録音（CC0）をもとに作りました。実況の声 VOICEVOX:青山龍星</p>
+<p class="ft">隊列・ペース・着順は展開アニメと同じ予想データです。勝負服の柄と色は登録の服色（文字）から描き起こしたもので、実物と細部は違います。体の大きさは馬体重から、ブリンカーは着ける馬だけに付けています（色は仮）。顔や脚の白い模様は仮のものです。コースと景色は実物を簡単にした形です。天候・馬場・毛色・馬体重は見た目だけで、着順の計算には入っていません。「実際の結果（再現）」は通過順・走破時計・上がりから組み直したもので、横の位置は推定です。<br>足音・歓声は freesound の録音（CC0）をもとに作りました。実況の声 VOICEVOX:青山龍星</p>
 </main>
 <script src="three.min.js"></script>
 <script>
@@ -1412,8 +1412,10 @@ function hud(){const L=S[0],left=Math.max(0,G.D-L.d),fin=T>=race.fin;$('left').i
  $('intro').classList.toggle('on',T<.6);$('hudL').classList.toggle('on',T>=.6);$('aim').classList.toggle('on',T<3);
  let c=race.calls[0];for(const x of race.calls)if(x[0]<=T)c=x;if(vLast&&vLast[0]<=T)c=[talking()?T:vLast[0]+1.5,vLast[1],''];if($('call').dataset.k!==c[1]){$('call').dataset.k=c[1];$('call').innerHTML=esc(c[1])+(c[2]?`<small>${esc(c[2])}</small>`:'')}$('call').classList.toggle('on',T>=0&&T-c[0]<4.2&&T<race.fin+3);
  $('res').classList.toggle('on',T>race.fin+5);$('seek').value=Math.round((T-T0)/(race.end-T0)*1000);
- const k=S.map(o=>o.h.n).join()+'/'+fol;if(k!==hud.k){hud.k=k;$('pos').innerHTML=S.map((o,i)=>`<button data-n="${o.h.n}" class="${o.h.n===fol?'f':''}" aria-label="${i+1}番手 ${esc(nm(o.h))}"><i>${i+1}</i>${hx(o.h)}<s>${o.h.rec?'<u class="rc">推奨</u>':mkb(o.h)}</s></button>`).join('')}
- const f=S.findIndex(o=>o.h.n===fol),h=S[f];$('fol').textContent=h?`${nm(h.h)}（${h.h.style}）　${f+1}番手・先頭と${f?((L.d-h.d)/2.4).toFixed(1)+'馬身差':'並ぶ馬なし'}`:'馬番をタップすると、その馬を追いかけます';if(h&&!f)$('fol').textContent=`${nm(h.h)}（${h.h.style}）　先頭`}
+ // 入線した馬は着順で止める（ゴール後に流している間の追い抜きで並びを変えない）
+ const by=Object.fromEntries(S.map(o=>[o.h.n,o])),gl=race.order.filter(h=>h.fin<=T),ng=gl.length,P=[...gl.map(h=>by[h.n]),...S.filter(o=>o.h.fin>T)],rk=i=>i<ng?'着':'番手';
+ const k=P.map(o=>o.h.n).join()+'/'+fol+'/'+ng;if(k!==hud.k){hud.k=k;$('pos').innerHTML=P.map((o,i)=>`<button data-n="${o.h.n}" class="${o.h.n===fol?'f':''}" aria-label="${i+1}${rk(i)} ${esc(nm(o.h))}"><i>${i+1}${i<ng?'着':''}</i>${hx(o.h)}<s>${o.h.rec?'<u class="rc">推奨</u>':mkb(o.h)}</s></button>`).join('')}
+ const f=P.findIndex(o=>o.h.n===fol),h=P[f];$('fol').textContent=h?`${nm(h.h)}（${h.h.style}）　${f+1}番手・先頭と${f?((L.d-h.d)/2.4).toFixed(1)+'馬身差':'並ぶ馬なし'}`:'馬番をタップすると、その馬を追いかけます';if(h&&f<ng)$('fol').textContent=`${nm(h.h)}（${h.h.style}）　${f+1}着${f?`・${h.h.fin-race.fin<.05?'1着とタイム差なし':`1着と${(h.h.fin-race.fin).toFixed(1)}秒差`}`:''}`;else if(h&&!f)$('fol').textContent=`${nm(h.h)}（${h.h.style}）　先頭`}
 const hx=h=>`<span class="no" style="background:${h.waku===2?'#4a4a52':WK[h.waku-1]};color:${WT[h.waku-1]}">${h.n}</span>`;
 
 // 短縮版: 見どころだけをつなぐ [開始, 終了]
@@ -1439,7 +1441,7 @@ function setup(){build();CUT=cuts();STR=toStr();$('aim').textContent=race.real?'
 const seg=(id,a,get,set)=>{const r=()=>$(id).innerHTML=a.map(([v,l])=>`<button data-v="${v}" aria-pressed="${String(get())===String(v)}">${l}</button>`).join('');r();$(id).onclick=e=>{const b=e.target.closest('button');if(b){set(b.dataset.v);r();need=true}};return r};
 win=rc.scen.ai.wins[0][0];setup();
 const pp=rc.pace_probs||[],paceR=seg('paces',[['ai','AIの想定'],...['H','M','S'].map((k,i)=>[k,PN[k].replace('ペース','')+(pp[i]!=null?` ${Math.round(pp[i]*100)}%`:'')]).filter(([k])=>rc.scen[k])],()=>tab,v=>{tab=v;win=rc.scen[v].wins[0][0];setup();seek(T0);setPlay(false)});
-if(rc.x?.res){seg('srcs',[['ai','AIの予想'],['real','実際の結果']],()=>tab==='real'?'real':'ai',v=>{tab=v==='real'?'real':'ai';if(tab==='ai')win=rc.scen.ai.wins[0][0];setup();paceR();seek(T0);setPlay(false)})}else $('srcs').hidden=true;
+if(rc.x?.res){seg('srcs',[['ai','AIの予想'],['real','実際の結果（再現）']],()=>tab==='real'?'real':'ai',v=>{tab=v==='real'?'real':'ai';if(tab==='ai')win=rc.scen.ai.wins[0][0];setup();paceR();seek(T0);setPlay(false)})}else $('srcs').hidden=$('srcn').hidden=true;
 const camR=seg('cams',[['tv','中継'],['side','横から'],['sky','上から'],['horse','馬を追う'],['jock','騎手目線']],()=>mode,v=>{mode=v;if((v==='horse'||v==='jock')&&!fol)fol=win;shotId=''});
 seg('spd',[[1,'1倍'],[2,'2倍']],()=>spd,v=>spd=+v);seg('len',[[1,'見どころだけ'],[0,'最初から全部']],()=>+digest,v=>digest=v==='1');seg('tg',[[1,'あり'],[0,'なし']],()=>+tags,v=>tags=v==='1');
 if(rc.x?.tenko){wx={1:'hare',2:'kumori',3:'ame',4:'ame',5:'yuki',6:'yuki'}[rc.x.tenko]||'hare';if(wx==='hare'&&+(rc.hasso||0)>=1615)wx='yuu'}if(rc.x?.baba)go=rc.x.baba-1;$('auto').textContent=rc.x?.tenko||rc.x?.baba?'当日の発表に合わせました。変えて見られます':'当日の発表がまだ無いので、手で選べます。';
