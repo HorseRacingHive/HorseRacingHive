@@ -380,6 +380,9 @@ header.top::after {
 .day-nav .lb-v { padding: 2px 0 1px; }
 .day-nav .dn-tick { margin-top: 2px; height: 15px; }
 .day-nav .day-arrow { min-height: 30px; }
+/* ‹ › を押しやすく: 画面の端の余白まで広げる(日付の板の幅は変えない)(2026-12-23) */
+.days { margin-left: -8px; margin-right: -8px; }
+.day-nav .day-arrow { width: 32px; font-size: 26px; touch-action: manipulation; }
 .day-nav { min-height: 0; }
 .days { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: none; }
 .days::-webkit-scrollbar { display: none; }
@@ -4391,6 +4394,13 @@ document.addEventListener("click", e => {
     try { sh.scrollTo({ top: 0, behavior: "smooth" }); } catch { sh.scrollTop = 0; }
   } else if (e.target.closest("header.top")) {
     if (sh && !sh.hidden) return;
+    // 日付の段では上へ戻さない。‹ › を少し外して押した時は、近い方の ‹ › を押したことにする(2026-12-23)
+    const row = document.querySelector("#days .day-nav"), mid = row && row.querySelector(".dn-mid");
+    if (mid && e.clientY >= row.getBoundingClientRect().top - 10) {
+      const m = mid.getBoundingClientRect(), st = e.clientX < m.left + 14 ? "-1" : e.clientX > m.right - 14 ? "1" : "";
+      if (st) row.querySelector(`[data-day-step="${st}"]`)?.click();
+      return;
+    }
     try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch { window.scrollTo(0, 0); }
   }
 });
