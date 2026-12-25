@@ -475,6 +475,7 @@ function showRace(r){fol=0;rc=r;tab='ai';win=rc.scen.ai.wins[0][0];renderRace();
 const GOT={};let cur=-1;
 const ldg=(on,ng)=>{$('ldg').className='ldg'+(on?' on':'')+(ng?' ng':'');$('ldt').textContent=ng?'読み込めませんでした':'読み込み中…'};
 async function pickRace(i){cur=i;const e=DATA.races[i];if(!e)return;
+ if(e.jump){setPlay(false);race=null;$('go3d').onclick();return}   // 障害は3Dだけ
  if(!DATA.split||GOT[e.race_id]){ldg(false);showRace(GOT[e.race_id]||e);return}
  setPlay(false);race=null;ldg(true);
  try{const q=await fetch(`/tenkai/data/${DATA.day}/${e.race_id}.json`,{cache:'no-store'});if(!q.ok)throw 0;GOT[e.race_id]=await q.json()}
