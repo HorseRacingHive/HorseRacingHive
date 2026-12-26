@@ -40,12 +40,13 @@ main{max-width:1100px;margin:0 auto;padding:12px 14px 34px}.go{display:flex;gap:
 @media(prefers-reduced-motion:reduce){#stage *{transition:none!important}}
 #big:not([hidden])~#jm{visibility:hidden}
 @media(max-width:345px){.jr .r{font-size:11px;gap:3px;grid-template-columns:2.9em 6.2em auto minmax(0,1fr)}.jr .r em{letter-spacing:-.04em}}
+#fact{position:absolute;right:8px;top:29px;background:#140e02d9;border-left:3px solid var(--gold);padding:3px 8px 4px;font-weight:800;font-size:13px;line-height:1.3;white-space:nowrap;letter-spacing:-.02em;opacity:0;transition:opacity .4s;pointer-events:none}#fact.on{opacity:1}#fact small{display:block;font-size:11px;color:#ffe08a;font-weight:700}#fact b{color:#ffc83a;font-size:16px}@media(max-width:345px){#fact{font-size:11px;right:4px;padding:3px 5px 4px;letter-spacing:-.05em}#fact small{font-size:10px}#fact b{font-size:13px}}
 </style></head><body>
 <div id="stage"><canvas id="cv" aria-label="レース展開の3Dアニメ"></canvas>
 <div class="top"><span>HIVE 展開アニメ</span><span id="aim" class="on">AI展開シミュレーション</span></div>
 <div id="intro" class="on"><small id="i1"></small><b id="i2"></b><small id="i3"></small></div>
 <div id="hudL"><div id="left"></div></div><div class="ba"><div id="bar"></div></div><div id="call" aria-live="polite"></div><div id="res"></div><div id="fade"></div>
-<div id="big"><button data-v="1"></button><button data-v="0"></button></div><div id="skip" aria-live="polite"></div><div id="ld">競馬場を準備しています…</div></div>
+<div id="big"><button data-v="1"></button><button data-v="0"></button></div><div id="skip" aria-live="polite"></div><div id="fact"></div><div id="ld">競馬場を準備しています…</div></div>
 <main>
 <div class="go"><button id="play">▶ スタート</button><input type="range" id="seek" min="0" max="1000" value="0" aria-label="レースの時間"><button id="str">直線から</button></div>
 <div class="sc" id="pos" role="group" aria-label="隊列。左が先頭"></div><p id="fol"></p>
@@ -2029,7 +2030,7 @@ function pick(x,y){let b=null;const sH=ren.domElement.clientHeight;S.forEach(o=>
 let lastHud=0;
 function hud(){if(JP)jumpMap();hud0();if(JP)jumpRev()}
 function hud0(){const L=S[0],left=Math.max(0,G.D-L.d),fin=T>=race.fin;$('left').innerHTML=fin?'<b class="fi">FINISH</b>':`残り <b>${Math.ceil(left).toLocaleString()}</b> m`;$('bar').style.width=Math.min(100,L.d/G.D*100)+'%';
- $('intro').classList.toggle('on',T<.6);$('hudL').classList.toggle('on',T>=.6&&T<race.fin+5);$('aim').classList.toggle('on',T<3);
+ factUI();$('intro').classList.toggle('on',T<.6);$('hudL').classList.toggle('on',T>=.6&&T<race.fin+5);$('aim').classList.toggle('on',T<3);
  let c=race.calls[0];for(const x of race.calls)if(x[0]<=T)c=x;let cv=null;if(vLast&&vLast[0]<=T){c=[talking()?T:vLast[0]+1.5,vLast[1],''];cv=vLast}if(c[1]&&(cv||T>=0&&T-c[0]<4.2))capShow(c,cv);$('call').classList.toggle('on',T>=0&&T-c[0]<4.2&&T<race.fin+3);
  $('res').classList.toggle('on',T>race.fin+5);if(T>race.fin+4&&!$('res').dataset.f){$('res').dataset.f=1;$('res').querySelectorAll('div>span:not(.no)').forEach(e=>{const z=e.clientWidth/e.scrollWidth;if(z<1){e.style.letterSpacing='-.05em';e.style.fontSize=Math.max(.52,z*1.02).toFixed(2)+'em'}})}$('seek').value=Math.round((T-T0)/(race.end-T0)*1000);
  // 入線した馬は着順で止める（ゴール後に流している間の追い抜きで並びを変えない）
@@ -2063,6 +2064,8 @@ const tm=d=>{let a=0,b=race.fin;for(let i=0;i<30;i++){const m=(a+b)/2;Math.max(.
 function cuts(){if(JP)return jumpCuts();const D=G.D,turn=D-(G.CF+Math.PI*G.R);
  const a=[[T0,Math.max(21,tm(Math.min(turn*.5,420)))],[tm(turn*.9),tm(turn+170)],[tm(D-G.CF-130),race.end]];for(let i=a.length-1;i>0;i--)if(a[i][0]-a[i-1][1]<3){a[i-1][1]=a[i][1];a.splice(i,1)}return a}
 let CUT=[],STR=0,lenR=null;
+const FACT=!JP&&rc.track==='芝'&&rc.kyori===2500&&/有馬記念/.test(rc.title||'')?['中山芝2500m・2010年からの167レース','4コーナーで後ろ4分の1','437頭で<b>1勝</b>']:null;let FT=0;
+function factUI(){if(!FACT)return;const a=T-FT;$('fact').classList.toggle('on',a>=0&&a<6.5&&T<race.fin)}
 let slowR=1,skT=0;
 const skipUI=(a,b)=>{const e=$('skip');e.innerHTML=`▶▶ 道中を早送り<small>残り${a.toLocaleString()}m → ${b.toLocaleString()}m</small>`;e.classList.add('on');clearTimeout(skT);skT=setTimeout(()=>e.classList.remove('on'),1900)};
 // 長さの表示（10秒きざみ）
@@ -2081,7 +2084,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(.1,(now-prev)/1
 function size(){const r=$('stage').getBoundingClientRect();if(!r.width)return;asp=r.width/r.height;ren.setPixelRatio(pr);ren.setSize(r.width,r.height,false);cam.aspect=asp;need=true}
 function setPlay(v){if(v&&T>=race.end-.05)seek(T0);if(v)sfxInit();else if(playing&&T<race.end-.05)hush();playing=v;if(!v)sfxTick();$('play').textContent=v?'❚❚ 止める':T>=race.end-.05?'↻ もう一度':T>T0+.1?'▶ 続きから':'▶ スタート';$('big').hidden=v||T>T0+.1;document.body.classList.toggle('pl',v);need=true}
 function seek(t){T=cl(t,T0,race.end);slowR=1;hush();voiceReset();gateDone=T>.6;LT.m=null;Object.values(H).forEach(o=>{o.lp=null;o.dl=0});shotId='';need=true}
-function setup(){build();CUT=cuts();STR=toStr();lenOf().forEach(([v,l,s])=>$('big').children[v?0:1].innerHTML=`<span>▶ ${l}</span><small>${ms(s)}</small>`);if(lenR)lenR();$('aim').textContent=race.real?'実際の結果を再現':'AI展開シミュレーション';$('h3w').hidden=$('wins').hidden=$('paces').hidden=!!race.real;const ws=race.real?[]:rc.scen[tab].wins;$('wins').innerHTML=ws.map(([n,k])=>{const h=rc.horses.find(x=>x.n===n);return`<button data-n="${n}" aria-pressed="${n===win}">${hx(h)}<span>${esc(h.name)} ${mkb(h)}</span><b>${k?Math.round(goP(k,rc.scen[tab].n)*100)+'%':'1%未満'}</b></button>`}).join('');
+function setup(){build();CUT=cuts();if(FACT){FT=tm(G.D-G.CF-95);$('fact').innerHTML=`<small>${FACT[0]}</small>${FACT[1]}　${FACT[2]}`}STR=toStr();lenOf().forEach(([v,l,s])=>$('big').children[v?0:1].innerHTML=`<span>▶ ${l}</span><small>${ms(s)}</small>`);if(lenR)lenR();$('aim').textContent=race.real?'実際の結果を再現':'AI展開シミュレーション';$('h3w').hidden=$('wins').hidden=$('paces').hidden=!!race.real;const ws=race.real?[]:rc.scen[tab].wins;$('wins').innerHTML=ws.map(([n,k])=>{const h=rc.horses.find(x=>x.n===n);return`<button data-n="${n}" aria-pressed="${n===win}">${hx(h)}<span>${esc(h.name)} ${mkb(h)}</span><b>${k?Math.round(goP(k,rc.scen[tab].n)*100)+'%':'1%未満'}</b></button>`}).join('');
  $('res').dataset.f='';$('res').innerHTML=`<h2>${race.real?'実際の着順':'この展開の着順'}</h2>`+race.order.slice(0,5).map((h,i)=>`<div><b>${i+1}</b>${hx(h)}<span>${esc(h.name)}</span><small>${mkb(h)}</small><em>${i?'+'+(h.fin-race.fin).toFixed(1)+'秒':''}</em></div>`).join('');hud.k=''}
 const seg=(id,a,get,set)=>{const r=()=>$(id).innerHTML=a.map(([v,l])=>`<button data-v="${v}" aria-pressed="${String(get())===String(v)}">${l}</button>`).join('');r();$(id).onclick=e=>{const b=e.target.closest('button');if(b){set(b.dataset.v);r();need=true}};return r};
 win=rc.scen.ai.wins[0][0];setup();
